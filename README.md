@@ -21,6 +21,7 @@ The same command works on a turtle and on a pocket computer. To update later, ru
 ## Turtle
 
 - **Equipment:** a pickaxe on one side and a Chunk Controller on the other. Put the Geo Scanner and an ender (or wireless) modem in slots 15 and 16.
+- **HBM ability pickaxes** (desh, schrabidium, ...) work when the server has a `computercraft:tool` turtle upgrade for them. The active preset is used: vein miner + silk touch or luck is a good choice. Avoid hammer and explosion presets, because they also break blocks the program would leave alone.
 - **Placement:** the turtle faces the mining direction. The output chest sits directly behind it; a fuel chest above it is optional.
 - **Commands:**
   - `ntmmine 40 64 3`: dig down 40 blocks, then mine 3 lanes of 64 blocks each, 16 blocks apart, to the right.

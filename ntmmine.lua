@@ -93,6 +93,10 @@ local function step(dir)
       if isProtected(b.name) then return false end
       turtle.select(1)
       local ok, why = a[2]()
+      if not ok then -- HBM ability pickaxes break the block themselves and report failure
+        local still, nb = a[1]()
+        if not still or nb.name ~= b.name then ok = true end
+      end
       if not ok and why and why:find("^No tool") then error("No pickaxe: " .. why, 0) end
       if not ok and why ~= "Nothing to dig here" then return false end -- unbreakable / claimed
       if ok and isOre(b.name, b.tags) then
