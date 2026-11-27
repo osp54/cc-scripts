@@ -295,7 +295,9 @@ local function detectGear()
   local pick = turtle["getEquipped" .. gear.pickSide]()
   local silk = false
   for _, e in ipairs(pick.enchantments or {}) do if e.name == "minecraft:silk_touch" then silk = true end end
-  print(("Pickaxe: %s, silk: %s, mode: %s"):format(pick.name, silk and "yes" or "no", gear.mode))
+  -- HBM abilities (silk, luck, vein) live in the tool's preset, which CC does not show
+  local silkTxt = silk and "yes" or (pick.name:find("^hbm:") and "HBM preset" or "no")
+  print(("Pickaxe: %s, silk: %s, mode: %s"):format(pick.name, silkTxt, gear.mode))
 end
 
 -- Temporarily puts the upgrade from `slot` on the swap side, runs fn(peripheral), puts the base back.
