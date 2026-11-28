@@ -49,14 +49,33 @@ local function button(x, y, label, key, fn)
 end
 
 local function queue(id, cmd)
-  bots[id].q = cmd
-  note = "queued: " .. cmd.c .. " (<20s)"
+  local q = bots[id].q or {}
+  if cmd.ban then -- merged into whatever is already queued
+    q.ban = q.ban or {}
+    for w, on in pairs(cmd.ban) do q.ban[w] = on end
+  else cmd.ban = q.ban; q = cmd end
+  bots[id].q = q
+  note = "queued: " .. (q.c or "ban") .. " (<20s)"
+end
+local function isBanned(b, w)
+  local p = b.q and b.q.ban and b.q.ban[w]
+  if p ~= nil then return p end
+  return (b.d.ban or {})[w] == true
+end
+local function toggleBan(id, name)
+  local w = net.oreWord(name)
+  if #w >= 3 and w ~= "ore" then queue(id, { ban = { [w] = not isBanned(bots[id], w) } }) end
 end
 
 local function ask(prompt, def)
   term.setCursorPos(1, H); c(colors.yellow); term.clearLine(); term.write(prompt .. " [" .. def .. "]: ")
   c(); local v = read()
   return tonumber(v ~= "" and v or def)
+end
+
+local function askBan(id)
+  term.setCursorPos(1, H); c(colors.yellow); term.clearLine(); term.write("Ban/unban ore: ")
+  c(); toggleBan(id, read())
 end
 
 local draw
@@ -114,18 +133,28 @@ draw = function()
       y = 11
       for _, o in ipairs(list) do
         if y > H - 4 then break end
-        at(2, y, o[1]:sub(1, W - 7), colors.lightGray); at(W - 4, y, ("%5d"):format(o[2]), colors.white)
+        local bad = isBanned(b, net.oreWord(o[1]))
+        at(1, y, ((bad and "x" or " ") .. o[1]):sub(1, W - 6), bad and colors.red or colors.lightGray)
+        at(W - 4, y, ("%5d"):format(o[2]), colors.white)
+        buttons[#buttons + 1] = { x = 1, y = y, w = W, fn = function() toggleBan(sel, o[1]) end }
         y = y + 1
       end
     else
       at(1, 9, "no job, waiting at home", colors.lightGray)
     end
+    local bl, all = {}, {}
+    for w in pairs(d.ban or {}) do all[w] = true end
+    for w in pairs(b.q and b.q.ban or {}) do all[w] = true end
+    for w in pairs(all) do if isBanned(b, w) then bl[#bl + 1] = w end end
+    table.sort(bl)
+    at(1, H - 3, ("ban: " .. (#bl > 0 and table.concat(bl, ", ") or "-")):sub(1, W), colors.red)
     local x = button(1, H - 2, "H Home", "h", function() queue(sel, { c = "home" }) end)
     x = button(x, H - 2, "P Pause", "p", function() queue(sel, { c = "pause" }) end)
     button(x, H - 2, "R Go on", "r", function() queue(sel, { c = "resume" }) end)
     x = button(1, H - 1, "S Start", "s", function() startJob(sel) end)
-    button(x, H - 1, "B Back", "b", function() view = "list" end)
-    at(1, H, ((b.q and ("queued: " .. b.q.c)) or note):sub(1, W), colors.yellow)
+    x = button(x, H - 1, "B Back", "b", function() view = "list" end)
+    button(x, H - 1, "X Ban", "x", function() askBan(sel) end)
+    at(1, H, ((b.q and ("queued: " .. (b.q.c or "ban"))) or note):sub(1, W), colors.yellow)
   end
   c()
 end
@@ -138,7 +167,7 @@ local function onMessage(msg)
   b.d, b.seen = data, os.epoch("utc")
   if b.q then
     modem.transmit(CH, CH, net.seal(KEY, "cmd", from, b.q))
-    note = "sent: " .. b.q.c
+    note = "sent: " .. (b.q.c or "ban")
     b.q = nil
   end
 end

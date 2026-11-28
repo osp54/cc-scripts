@@ -82,6 +82,13 @@ function M.saveKey(k)
   local h = fs.open(M.KEYFILE, "w"); h.write(M.normKey(k)); h.close()
 end
 
+-- Blacklist word for a block/item name: ore_lignite_deepslate -> lignite, deepslate_iron_ore -> iron.
+function M.oreWord(n)
+  n = n:lower():gsub("^.-:", ""):gsub("[^%w_]", "")
+  n = n:gsub("^deepslate_", ""):gsub("_deepslate$", ""):gsub("^ore_", ""):gsub("_ore$", "")
+  return n
+end
+
 function M.newKey()
   local abc, k = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", {}
   math.randomseed(os.epoch("utc") + os.getComputerID() * 7919 + math.floor(os.clock() * 1000))

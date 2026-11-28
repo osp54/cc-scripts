@@ -30,6 +30,8 @@ for _, n in ipairs({ "stone", "cobblestone", "deepslate", "cobbled_deepslate", "
 end
 JUNK["hbm:stone_gneiss"], JUNK["create:limestone"], JUNK["create:scoria"] = true, true, true
 
+local BANFILE, BAN = "/.ntmban", { lignite = true } -- unwanted ores: not searched for, dropped when the inventory is full
+
 local DX, DZ = { [0] = 0, 1, 0, -1 }, { [0] = 1, 0, -1, 0 } -- h0 = forward(+z) at start, h1 = right(+x)
 local S                                                     -- persisted state
 local gear = {}                                             -- pickSide, swapSide, base, scanSlot, modemSlot
@@ -55,8 +57,27 @@ local function load()
   end
 end
 
+local function loadBan()
+  if not fs.exists(BANFILE) then return end
+  local h = fs.open(BANFILE, "r"); local t = textutils.unserialize(h.readAll()); h.close()
+  if type(t) == "table" then BAN = t end
+end
+local function setBan(word, on)
+  if type(word) ~= "string" or #word > 40 then return end
+  word = net.oreWord(word)
+  if #word < 3 or word == "ore" then return end
+  BAN[word] = on and true or nil
+  local h = fs.open(BANFILE, "w"); h.write(textutils.serialize(BAN)); h.close()
+end
+-- Whole words only: "coal" bans coal_ore and coal, but not charcoal.
+local function banned(name)
+  local path = "_" .. name:gsub("^.-:", "") .. "_"
+  for w in pairs(BAN) do if path:find("_" .. w .. "_", 1, true) then return true end end
+  return false
+end
+
 local function isOre(name, tags)
-  if not name or EXCLUDE[name] then return false end
+  if not name or EXCLUDE[name] or banned(name) then return false end
   if EXTRA[name] or (tags and (tags["c:ores"] or tags["forge:ores"])) then return true end
   return name:find("^hbm:ore_") or name:find("^hbm:cluster_") or name:find("^hbm:stone_resource_")
       or name:find("_ore$") ~= nil
@@ -172,7 +193,7 @@ end
 local function dropJunk()
   for _, i in ipairs(slots()) do
     local d = turtle.getItemDetail(i)
-    if d and JUNK[d.name] then turtle.select(i); turtle.dropDown() end
+    if d and (JUNK[d.name] or banned(d.name)) then turtle.select(i); turtle.dropDown() end
   end
   turtle.select(1)
 end
@@ -358,7 +379,7 @@ end
 ---------------------------------------------------------------- pocket remote
 local function report()
   local d = { label = os.getComputerLabel() or ("#" .. os.getComputerID()), st = status, fuel = fuel(),
-    lim = turtle.getFuelLimit(), free = freeSlots(), mode = gear.mode, chunk = gear.base == "chunky" }
+    lim = turtle.getFuelLimit(), free = freeSlots(), mode = gear.mode, chunk = gear.base == "chunky", ban = BAN }
   local left, max = toolLeft()
   if max then d.tool = math.floor(left * 100 / max) end
   if S then
@@ -370,6 +391,7 @@ end
 
 local function command(c)
   if type(c) ~= "table" then return end
+  if type(c.ban) == "table" then for w, on in pairs(c.ban) do setBan(w, on) end end
   if c.c == "home" and S then S.stop = true; S.paused = nil; save(); status = "going home: remote"
   elseif c.c == "pause" and S then S.paused = true; save(); status = "paused"
   elseif c.c == "resume" and S then S.paused = nil; save(); status = "mining"
@@ -523,6 +545,7 @@ local function usage()
   print("  e.g. ntmmine 40 64 3")
   print("ntmmine            - wait for remote")
   print("ntmmine key <KEY> - key from pocket")
+  print("ntmmine ban|unban <ore> ...")
   print("ntmmine home | reset")
 end
 
@@ -533,6 +556,15 @@ local function main(args)
     if not okNet then return print("ntmnet.lua missing, reinstall") end
     if not args[2] or #net.normKey(args[2]) < 8 then return print("ntmmine key <KEY from the pocket>") end
     net.saveKey(args[2]); return print("Key saved")
+  end
+  loadBan()
+  if cmd == "ban" or cmd == "unban" then
+    if not okNet then return print("ntmnet.lua missing, reinstall") end
+    for i = 2, #args do setBan(args[i], cmd == "ban") end
+    local t = {}
+    for w in pairs(BAN) do t[#t + 1] = w end
+    table.sort(t)
+    return print("Banned: " .. (#t > 0 and table.concat(t, ", ") or "none"))
   end
   if cmd == "help" or cmd == "?" then return usage() end
   if fs.exists(SEQFILE) then
@@ -573,5 +605,5 @@ local function main(args)
   print("Done")
 end
 
-if ... == "__test__" then return { isOre = isOre, setS = function(s) S = s end } end
+if ... == "__test__" then return { isOre = isOre, banned = banned, command = command, report = report, loadBan = loadBan, setS = function(s) S = s end } end
 main({ ... })
