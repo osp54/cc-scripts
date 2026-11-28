@@ -22,7 +22,7 @@ The same command works on a turtle and on a pocket computer. To update later, ru
 
 - **Equipment:** a pickaxe on one side and a Chunk Controller on the other. Put the Geo Scanner and an ender (or wireless) modem in slots 15 and 16.
 - **HBM ability pickaxes** (desh, schrabidium, ...) work when the server has a `computercraft:tool` turtle upgrade for them. The active preset is used: silk touch or luck alone is the safe choice (the program follows veins itself). Avoid hammer, explosion and vein miner presets: they break extra blocks, and vein miner skips only plain stone, so it also spreads through deepslate, dirt and tuff, including walls nearby.
-- **Placement:** the turtle faces the mining direction. The output chest sits directly behind it; a fuel chest above it is optional.
+- **Placement:** the turtle faces the mining direction. The output chest sits directly behind it; a fuel chest above it is optional. Any block with an item inventory works as the output: Sophisticated Storage chests and barrels, a storage controller, AE2 or Refined Storage interfaces. Stone and banned items are left in the tunnel before each trip home.
 - **Commands:**
   - `ntmmine 40 64 3`: dig down 40 blocks, then mine 3 lanes of 64 blocks each, 16 blocks apart, to the right.
   - `ntmmine`: wait for a job from the remote.

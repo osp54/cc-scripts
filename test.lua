@@ -105,6 +105,7 @@ local function run(hbm, ...)
   if hbm ~= nil and tonumber((...)) then
     assert(X == 0 and Y == 0 and Z == 0 and H == 0, "not home")
     assert((chest["minecraft:copper_ore"] or 0) == 3, "copper missing")
+    assert((chest["minecraft:stone"] or 0) < 5, "junk brought home: " .. tostring(chest["minecraft:stone"]))
   end
   return dug, chest
 end

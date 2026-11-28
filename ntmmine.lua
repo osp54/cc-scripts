@@ -237,6 +237,7 @@ end
 -- Goes home to unload/refuel and comes back to where it was. Re-entrant after reboot via S.ret.
 local function service(reason)
   busy = true
+  if not S.ret then dropJunk() end -- leave stone and banned ores in the tunnel, not in the chest
   S.ret = S.ret or { S.x, S.y, S.z, S.h }; save()
   status = "going home: " .. reason
   print("Going home: " .. reason)
