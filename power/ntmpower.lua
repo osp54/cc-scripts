@@ -13,6 +13,8 @@ local function fmt(v)
   return ("%.0f"):format(v)
 end
 
+local function rate(v, f) return f(v) .. " HE/t  " .. f(v * 20) .. " HE/s" end
+
 local function signed(v) return (v > 0 and "+" or "") .. fmt(v) end
 
 local function eta(sec)
@@ -113,17 +115,17 @@ local function draw(t, s, bats, gauges)
       s.frac and level(s.frac) or C.lime)
     y = y + 1
     if s.frac then bar(y, s.frac); y = y + 1 end
-    row(y, "Batteries", signed(s.net) .. " HE/t", s.net < -1 and C.red or C.lime); y = y + 1
+    row(y, "Batteries", rate(s.net, signed), s.net < -1 and C.red or C.lime); y = y + 1
     if s.eta then row(y, "", s.eta, s.net < -1 and C.red or C.white); y = y + 1 end
   else
     put(2, y, "No battery connected", C.orange); y = y + 1
   end
   if s.use then
-    if #bats > 0 then row(y, "Produced", fmt(s.gen) .. " HE/t", C.lime); y = y + 1 end
-    row(y, #bats > 0 and "Consumed" or "Grid flow", fmt(s.use) .. " HE/t", C.orange); y = y + 1
+    if #bats > 0 then row(y, "Produced", rate(s.gen, fmt), C.lime); y = y + 1 end
+    row(y, #bats > 0 and "Consumed" or "Grid flow", rate(s.use, fmt), C.orange); y = y + 1
   end
   if #gauges > 1 then
-    for _, g in ipairs(gauges) do row(y, g.name:gsub("ntm_power_", ""), fmt(g.flow) .. " HE/t", C.cyan); y = y + 1 end
+    for _, g in ipairs(gauges) do row(y, g.name:gsub("ntm_power_", ""), rate(g.flow, fmt), C.cyan); y = y + 1 end
   end
   if #bats > 1 and h - y >= #bats then
     for i, b in ipairs(bats) do
