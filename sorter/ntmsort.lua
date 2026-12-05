@@ -79,20 +79,69 @@ for _, role in ipairs(roles) do
   print(role .. " = " .. name)
 end
 
+local totals = { peroxide = 0, sulfuric = 0, nitric = 0 }
 local function sort()
   local input = peripheral.wrap(config.input)
   if not input or not input.list or not input.pushItems then error("Input chest is offline.", 0) end
-  local moved = 0
+  local pending, states, other, moved = {}, {}, 0, 0
+  for role in pairs(totals) do
+    pending[role] = 0
+    states[role] = peripheral.hasType(config[role], "inventory") and "IDLE" or "OFF"
+  end
   for slot in pairs(input.list()) do
     local item = input.getItemDetail(slot)
     local route = item and routeFor(item)
-    if route and peripheral.hasType(config[route], "inventory") then
-      -- Continue with other slots if this buffer is full or disconnects during a transfer.
-      local ok, count = pcall(input.pushItems, config[route], slot)
-      if ok then moved = moved + count end
+    if route then
+      local sent = 0
+      if states[route] ~= "OFF" then
+        local ok, count = pcall(input.pushItems, config[route], slot)
+        if ok then
+          sent = count
+          totals[route] = totals[route] + sent
+          moved = moved + sent
+          if sent < item.count then states[route] = "JAM"
+          elseif states[route] == "IDLE" then states[route] = "OK" end
+        else
+          states[route] = peripheral.hasType(config[route], "inventory") and "RETRY" or "OFF"
+        end
+      end
+      pending[route] = pending[route] + item.count - sent
+    elseif item then
+      other = other + item.count
     end
   end
-  return moved
+  return { moved = moved, pending = pending, states = states, other = other }
+end
+
+local monitorSides = { "top", "bottom", "left", "right", "front", "back" }
+local captions = { peroxide = "PEROX", sulfuric = "SULF", nitric = "NITRIC" }
+local function compact(n)
+  if n >= 1000000 then return ("%.1fM"):format(n / 1000000) end
+  if n >= 10000 then return ("%.1fk"):format(n / 1000) end
+  return tostring(n)
+end
+
+local function drawMonitor(result)
+  local monitor
+  for _, side in ipairs(monitorSides) do
+    if peripheral.hasType(side, "monitor") then monitor = peripheral.wrap(side); break end
+  end
+  if not monitor then return end
+  if monitor.getTextScale() ~= 0.5 then monitor.setTextScale(0.5) end
+  local width, height = monitor.getSize()
+  local lines = { "NTM ORE SORT" }
+  for i = 2, #roles do
+    local role = roles[i]
+    lines[#lines + 1] = captions[role] .. " " .. (result and result.states[role] or "--")
+    local queued = result and compact(result.pending[role]) or "?"
+    lines[#lines + 1] = "Q" .. queued .. " >" .. compact(totals[role])
+  end
+  lines[#lines + 1] = result and "OTHER " .. compact(result.other) or "INPUT OFF"
+  for i = 1, height do
+    local line = (lines[i] or ""):sub(1, width)
+    monitor.setCursorPos(1, i)
+    monitor.write(line .. (" "):rep(width - #line))
+  end
 end
 
 local total, lastError = 0
@@ -101,13 +150,14 @@ while true do
   if ok then
     if lastError then print("Input reconnected.") end
     lastError = nil
-    if result > 0 then
-      total = total + result
+    if result.moved > 0 then
+      total = total + result.moved
       print("Sorted: " .. total)
     end
   elseif result ~= lastError then
     lastError = result
     print(result)
   end
+  pcall(drawMonitor, ok and result or nil)
   sleep(2)
 end
