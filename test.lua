@@ -27,6 +27,9 @@ assert(d["/ntmupdate.lua"]:find("install.lua", 1, true) and load(d["/ntmupdate.l
 d["/startup/ntmpower.lua"] = nil; assert(run("computer", d)) -- an update does not bring back a removed autostart
 assert(not d["/startup/ntmpower.lua"])
 assert(run("computer", d, nil, "remote")); assert(d["/ntmpocket.lua"]) -- add a second script
+d = {}
+assert(run("computer", d, "3")); assert(d["/ntmsort.lua"] and d["/startup/ntmsort.lua"])
+assert(run("computer", d, nil, "sorter")); assert(d["/ntmsort.lua"])
 -- devices installed before the scripts were split into folders
 d = { ["/ntmmine.lua"] = "old", ["/ntmnet.lua"] = "old", ["/.ntmkey"] = "k" }
 assert(run("turtle", d)); assert(d["/ntmmine.lua"] ~= "old" and d["/.ntmkey"] == "k")

@@ -5,8 +5,9 @@ local SCRIPTS = { -- the last file is the program itself: if it exists, the scri
   miner = { title = "mining turtle", "miner/ntmnet.lua", "miner/ntmmine.lua" },
   remote = { title = "remote for mining turtles", "miner/ntmnet.lua", "miner/ntmpocket.lua" },
   power = { title = "HBM power grid on a monitor", startup = true, "power/ntmpower.lua" },
+  sorter = { title = "Ore sorter for three HBM crystallizers", startup = true, "sorter/ntmsort.lua" },
 }
-local ORDER = { "miner", "remote", "power" }
+local ORDER = { "miner", "remote", "power", "sorter" }
 
 local function target(path) return "/" .. path:match("[^/]+$") end
 local function main(s) return target(s[#s]) end
@@ -25,7 +26,7 @@ if #chosen == 0 then
   if turtle then chosen = { "miner" }
   elseif pocket then chosen = { "remote" }
   else
-    local menu = { "power", "remote" }
+    local menu = { "power", "remote", "sorter" }
     for i, n in ipairs(menu) do print(i .. ") " .. n .. " - " .. SCRIPTS[n].title) end
     write("Install number: ")
     local n = menu[tonumber(read())]
@@ -73,8 +74,10 @@ for _, n in ipairs(chosen) do
     if pocket and not os.getComputerLabel() then os.setComputerLabel("Remote-" .. os.getComputerID()) end
     shell.run("/ntmpocket.lua", "key")
     print("Start the remote: ntmpocket")
-  else
+  elseif n == "power" then
     print("Start: ntmpower (runs by itself after a reboot)")
+  else
+    print("Configure chests: ntmsort setup")
   end
 end
 print("Update later: ntmupdate")
