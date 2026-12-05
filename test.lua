@@ -30,6 +30,9 @@ assert(run("computer", d, nil, "remote")); assert(d["/ntmpocket.lua"]) -- add a 
 d = {}
 assert(run("computer", d, "3")); assert(d["/ntmsort.lua"] and d["/startup/ntmsort.lua"])
 assert(run("computer", d, nil, "sorter")); assert(d["/ntmsort.lua"])
+d = {}
+assert(run("turtle", d, nil, "farm"))
+assert(d["/ntmfarm.lua"] and d["/startup/ntmfarm.lua"] and not d["/ntmmine.lua"])
 -- devices installed before the scripts were split into folders
 d = { ["/ntmmine.lua"] = "old", ["/ntmnet.lua"] = "old", ["/.ntmkey"] = "k" }
 assert(run("turtle", d)); assert(d["/ntmmine.lua"] ~= "old" and d["/.ntmkey"] == "k")

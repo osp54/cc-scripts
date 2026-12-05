@@ -8,6 +8,7 @@ Scripts for CC: Tweaked (Minecraft 1.21), made for a pack with HBM's NTM and Adv
 | [`remote`](miner/README.md#remote) | pocket computer, computer | Status and signed commands for the mining turtles |
 | [`power`](power/README.md) | computer + monitor | HBM power grid: stored energy, production, consumption, graph |
 | [`sorter`](sorter/README.md) | computer + wired modems | Routes ores to peroxide, sulfuric and nitric crystallizers |
+| [`farm`](farm/README.md) | mining turtle + barrel | Harvests hemp and sugar cane into an ME Import Bus buffer |
 
 ## Install
 

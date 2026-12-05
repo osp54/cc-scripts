@@ -6,8 +6,9 @@ local SCRIPTS = { -- the last file is the program itself: if it exists, the scri
   remote = { title = "remote for mining turtles", "miner/ntmnet.lua", "miner/ntmpocket.lua" },
   power = { title = "HBM power grid on a monitor", startup = true, "power/ntmpower.lua" },
   sorter = { title = "Ore sorter for three HBM crystallizers", startup = true, "sorter/ntmsort.lua" },
+  farm = { title = "Harvest hemp and sugar cane", startup = true, "farm/ntmfarm.lua" },
 }
-local ORDER = { "miner", "remote", "power", "sorter" }
+local ORDER = { "miner", "remote", "power", "sorter", "farm" }
 
 local function target(path) return "/" .. path:match("[^/]+$") end
 local function main(s) return target(s[#s]) end
@@ -76,8 +77,10 @@ for _, n in ipairs(chosen) do
     print("Start the remote: ntmpocket")
   elseif n == "power" then
     print("Start: ntmpower (runs by itself after a reboot)")
-  else
+  elseif n == "sorter" then
     print("Configure chests: ntmsort setup")
+  else
+    print("Set up at the dock: ntmfarm setup <width> <hemp rows> <cane rows> [seconds]")
   end
 end
 print("Update later: ntmupdate")

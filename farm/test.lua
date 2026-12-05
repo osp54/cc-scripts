@@ -1,0 +1,103 @@
+-- Run from this folder: lua5.4 test.lua
+local config, x, z, y, dir, slot, fuel = nil, 0, 0, 0, 0, 1, 0
+local world, bag, delivered = {}, {}, {}
+local flower, tall, cane = "hbm:plant_flower_weed", "hbm:plant_tall_weed", "minecraft:sugar_cane"
+local function key(px, py, pz) return px .. "," .. py .. "," .. pz end
+local function put(px, py, pz, name, half)
+  world[key(px, py, pz)] = { name = name, state = { half = half } }
+end
+local function move(px, py, pz)
+  if world[key(px, py, pz)] then return false, "solid block" end
+  assert(fuel > 0)
+  x, y, z, fuel = px, py, pz, fuel - 1
+  return true
+end
+local full = false
+local turtle = {
+  inspectDown = function()
+    local block = world[key(x, y - 1, z)]
+    return block ~= nil, block
+  end,
+  forward = function()
+    local dx, dz = ({ 0, -1, 0, 1 })[dir + 1], ({ 1, 0, -1, 0 })[dir + 1]
+    return move(x + dx, y, z + dz)
+  end,
+  turnRight = function() dir = (dir + 1) % 4; return true end,
+  up = function() return move(x, y + 1, z) end,
+  down = function() return move(x, y - 1, z) end,
+  select = function(i) slot = i end,
+  getItemDetail = function(i) return bag[i] end,
+  getItemCount = function(i) return bag[i] and bag[i].count or 0 end,
+  getItemSpace = function(i) return 64 - (bag[i] and bag[i].count or 0) end,
+  getFuelLevel = function() return fuel end,
+  refuel = function()
+    assert(bag[slot] and bag[slot].name == "minecraft:coal")
+    bag[slot] = nil
+    fuel = fuel + 80
+    return true
+  end,
+  digDown = function()
+    local pos = key(x, y - 1, z)
+    local block = assert(world[pos])
+    local item
+    if block.name == tall then
+      assert(y == -1 and block.state.half == "upper")
+      put(x, y - 2, z, flower)
+      item = flower
+    else
+      assert(y == 0 and block.name == cane)
+      item = cane
+    end
+    world[pos] = nil
+    bag[slot] = { name = item, count = 1 + (bag[slot] and bag[slot].count or 0) }
+    return true
+  end,
+  dropDown = function()
+    assert(x == 0 and z == 0 and y == 0 and dir == 0)
+    if full then return false end
+    local item = bag[slot]
+    delivered[item.name] = (delivered[item.name] or 0) + item.count
+    bag[slot] = nil
+    return true
+  end,
+}
+local env = setmetatable({
+  turtle = turtle,
+  fs = { open = function(_, mode)
+    if mode == "r" and not config then return nil end
+    return { write = function(v) config = v end, readAll = function() return config end, close = function() end }
+  end },
+  textutils = { serializeJSON = function(v) return v end, unserializeJSON = function(v) return v end },
+  print = function() end,
+}, { __index = _G })
+local run = assert(loadfile("ntmfarm.lua", "t", env))
+assert(not pcall(run, "setup", "2", "1", "1"))
+put(0, -1, 0, "minecraft:barrel")
+run("setup", "2", "1", "1")
+bag[16] = { name = "minecraft:coal", count = 1 }
+put(0, -3, 1, tall, "lower")
+put(0, -2, 1, tall, "upper")
+put(1, -3, 1, flower)
+put(0, -3, 2, cane)
+put(0, -2, 2, cane)
+put(0, -1, 2, cane)
+put(1, -3, 2, cane)
+put(1, -2, 2, cane)
+run("once")
+assert(x == 0 and z == 0 and y == 0 and dir == 0)
+assert(delivered[flower] == 1 and delivered[cane] == 1)
+assert(world[key(0, -3, 1)].name == flower and not world[key(0, -2, 1)])
+assert(world[key(0, -2, 2)].name == cane and not world[key(0, -1, 2)])
+assert(world[key(1, -2, 2)].name == cane and world[key(1, -3, 1)].name == flower)
+
+full = true
+bag[1] = { name = cane, count = 64 }
+local before = fuel
+run("once")
+assert(fuel == before and bag[1].count == 64)
+full = false
+put(1, 0, 1, "minecraft:stone")
+local ok, errorMessage = pcall(run, "once")
+assert(not ok and errorMessage:find("Path blocked", 1, true))
+assert(x == 0 and y == 0 and z == 0 and dir == 0)
+print("farm ok")
