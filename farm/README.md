@@ -1,6 +1,6 @@
 # Hemp and sugar-cane farm
 
-A mining turtle with a pickaxe flies a rectangular zigzag. Its dock is immediately before the first tile, on the same flight level. The field extends forward and to the turtle's left. The first rows are HBM hemp, the rest are sugar cane. The flight level must be exactly two blocks above the planted bases (the barrel stands on the base level). Keep that layer clear of torches and blocks; grown cane in it is cut on the way.
+A mining turtle with a pickaxe flies a rectangular zigzag. Its dock is immediately before the first tile, on the same flight level. The field extends forward and to the turtle's left. The first rows are HBM hemp, the rest are sugar cane. The flight level must be exactly two blocks above the planted bases. Keep that layer clear of torches and blocks; grown cane in it is cut on the way.
 
 Put a vanilla barrel directly below the dock and attach a powered AE2 ME Import Bus to a free side of the barrel. Keep spare coal or charcoal inside the turtle. The turtle unloads hemp and sugar cane into the barrel and waits at the dock if the barrel or ME system backs up.
 
