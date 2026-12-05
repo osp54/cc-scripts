@@ -46,8 +46,8 @@ check(config)
 if not atDock() then error("Return the turtle to the barrel and face it into the field.", 0) end
 
 local rows = config.hemp + config.cane
-local fuelForTrip = config.width * rows + 2 * config.width * config.hemp + rows + config.width - 1
-local x, z, y, heading = 0, 0, 0, 0
+local fuelForTrip = config.width * rows + rows + config.width - 1
+local x, z, heading = 0, 0, 0
 -- Directions are relative to the turtle's starting heading. The field widens to its left.
 local function face(direction)
   while heading ~= direction do
@@ -55,21 +55,22 @@ local function face(direction)
     heading = (heading + 1) % 4
   end
 end
+local harvest
 local function step(direction)
   face(direction)
   local ok, reason = turtle.forward()
+  if not ok then
+    -- Fully grown cane reaches the flight layer: cut it and go on.
+    local found, block = turtle.inspect()
+    -- shortcut: with a full inventory this errors out away from the dock; move it back by hand.
+    if found and block.name == cane and harvest(turtle.dig, cane) then ok, reason = turtle.forward() end
+  end
   if not ok then error("Path blocked: " .. tostring(reason), 0) end
   if direction == 0 then z = z + 1
   elseif direction == 2 then z = z - 1
   else x = x + (direction == 3 and 1 or -1) end
 end
-local function climb()
-  local ok, reason = turtle.up()
-  if not ok then error("Cannot climb: " .. tostring(reason), 0) end
-  y = y + 1
-end
 local function goHome()
-  while y < 0 do climb() end
   while x > 0 do step(1) end
   while z > 0 do step(2) end
   face(0)
@@ -100,13 +101,13 @@ local function enoughFuel()
   end
   return turtle.getFuelLevel() >= fuelForTrip
 end
-local function harvest(block, output)
+function harvest(dig, output)
   for slot = 1, 16 do
     local item = turtle.getItemDetail(slot)
     if not item or (item.name == output and turtle.getItemSpace(slot) > 0) then
       turtle.select(slot)
-      local ok, reason = turtle.digDown()
-      if not ok then error("Cannot harvest " .. block.name .. ": " .. tostring(reason), 0) end
+      local ok, reason = dig()
+      if not ok then error("Cannot harvest " .. output .. ": " .. tostring(reason), 0) end
       return true
     end
   end
@@ -116,19 +117,10 @@ local function field()
   for row = 1, rows do
     step(0)
     for column = 1, config.width do
-      local level = below()
-      if row <= config.hemp then
-        if not level and turtle.down() then
-          y = y - 1
-          local top = below()
-          if top and top.name == hempTop and top.state and top.state.half == "upper"
-              and not harvest(top, hempItem) then return false end
-          climb()
-        end
-      elseif level and level.name == cane then
-        -- The flight layer is three blocks above the planted base.
-        if not harvest(level, cane) then return false end
-      end
+      -- The flight layer is two blocks above the planted base: tall hemp tops and cane middles are right below.
+      local block = below()
+      if block and (block.name == cane or block.name == hempTop and block.state and block.state.half == "upper")
+          and not harvest(turtle.digDown, block.name == cane and cane or hempItem) then return false end
       if column < config.width then step(row % 2 == 1 and 3 or 1) end
     end
   end

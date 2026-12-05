@@ -23,8 +23,17 @@ local turtle = {
     return move(x + dx, y, z + dz)
   end,
   turnRight = function() dir = (dir + 1) % 4; return true end,
-  up = function() return move(x, y + 1, z) end,
-  down = function() return move(x, y - 1, z) end,
+  inspect = function()
+    local block = world[key(x + ({ 0, -1, 0, 1 })[dir + 1], y, z + ({ 1, 0, -1, 0 })[dir + 1])]
+    return block ~= nil, block
+  end,
+  dig = function()
+    local pos = key(x + ({ 0, -1, 0, 1 })[dir + 1], y, z + ({ 1, 0, -1, 0 })[dir + 1])
+    assert(world[pos].name == cane)
+    world[pos] = nil
+    bag[slot] = { name = cane, count = 1 + (bag[slot] and bag[slot].count or 0) }
+    return true
+  end,
   select = function(i) slot = i end,
   getItemDetail = function(i) return bag[i] end,
   getItemCount = function(i) return bag[i] and bag[i].count or 0 end,
@@ -41,7 +50,7 @@ local turtle = {
     local block = assert(world[pos])
     local item
     if block.name == tall then
-      assert(y == -1 and block.state.half == "upper")
+      assert(y == 0 and block.state.half == "upper")
       put(x, y - 2, z, flower)
       item = flower
     else
@@ -75,20 +84,20 @@ assert(not pcall(run, "setup", "2", "1", "1"))
 put(0, -1, 0, "minecraft:barrel")
 run("setup", "2", "1", "1")
 bag[16] = { name = "minecraft:coal", count = 1 }
-put(0, -3, 1, tall, "lower")
-put(0, -2, 1, tall, "upper")
-put(1, -3, 1, flower)
-put(0, -3, 2, cane)
+put(0, -2, 1, tall, "lower")
+put(0, -1, 1, tall, "upper")
+put(1, -2, 1, flower)
 put(0, -2, 2, cane)
 put(0, -1, 2, cane)
-put(1, -3, 2, cane)
+put(0, 0, 2, cane)
 put(1, -2, 2, cane)
+put(1, -1, 2, cane)
 run("once")
 assert(x == 0 and z == 0 and y == 0 and dir == 0)
-assert(delivered[flower] == 1 and delivered[cane] == 1)
-assert(world[key(0, -3, 1)].name == flower and not world[key(0, -2, 1)])
-assert(world[key(0, -2, 2)].name == cane and not world[key(0, -1, 2)])
-assert(world[key(1, -2, 2)].name == cane and world[key(1, -3, 1)].name == flower)
+assert(delivered[flower] == 1 and delivered[cane] == 3)
+assert(world[key(0, -2, 1)].name == flower and not world[key(0, -1, 1)])
+assert(world[key(0, -2, 2)].name == cane and not world[key(0, -1, 2)] and not world[key(0, 0, 2)])
+assert(world[key(1, -2, 2)].name == cane and not world[key(1, -1, 2)] and world[key(1, -2, 1)].name == flower)
 
 full = true
 bag[1] = { name = cane, count = 64 }
