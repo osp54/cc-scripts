@@ -126,6 +126,21 @@ local function enoughFuel()
   end
   return turtle.getFuelLevel() >= fuelForTrip
 end
+local function isPickaxe(item) return item ~= nil and item.name:find("pickaxe") ~= nil end
+local function pickaxe()
+  if isPickaxe(turtle.getEquippedLeft()) or isPickaxe(turtle.getEquippedRight()) then return true end
+  for slot = 1, 16 do
+    if isPickaxe(turtle.getItemDetail(slot)) then
+      turtle.select(slot)
+      -- Prefer a free side so a modem on the other one stays put.
+      local equip = turtle.getEquippedRight() and turtle.equipLeft or turtle.equipRight
+      local ok, reason = equip()
+      if ok then return true end
+      print("Cannot equip the pickaxe: " .. tostring(reason))
+    end
+  end
+  return false
+end
 function harvest(dig, output)
   for slot = 1, 16 do
     local item = turtle.getItemDetail(slot)
@@ -171,6 +186,8 @@ face(0)
 while true do
   if not unload() then
     print("Barrel backed up. Check the ME Import Bus.")
+  elseif not pickaxe() then
+    print("Put a diamond pickaxe into the turtle.")
   elseif not enoughFuel() then
     print("Add coal or charcoal. Trip needs " .. fuelForTrip .. " fuel.")
   else

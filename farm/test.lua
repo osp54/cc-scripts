@@ -13,7 +13,11 @@ local function move(px, py, pz)
   return true
 end
 local full, killAfter = false, nil
+local equipped = { name = "minecraft:diamond_pickaxe" }
 local turtle = {
+  getEquippedLeft = function() return nil end,
+  getEquippedRight = function() return equipped end,
+  equipRight = function() equipped, bag[slot] = bag[slot], equipped; return true end,
   inspectDown = function()
     local block = world[key(x, y - 1, z)]
     return block ~= nil, block
@@ -135,4 +139,8 @@ end
 files["/.ntmfarm.pos"].x = 1
 run("once")
 assert(x == 0 and z == 0 and dir == 0)
+-- A pickaxe left in the inventory gets equipped before the pass.
+bag[14], equipped = equipped, nil
+run("once")
+assert(equipped.name == "minecraft:diamond_pickaxe" and not bag[14])
 print("farm ok")
