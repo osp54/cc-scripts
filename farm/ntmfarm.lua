@@ -1,6 +1,6 @@
 if not turtle then error("Run ntmfarm on a turtle.", 0) end
 
-local configPath = "/.ntmfarm.json"
+local configPath, statePath = "/.ntmfarm.json", "/.ntmfarm.pos"
 local hempTop, hempItem, cane = "hbm:plant_tall_weed", "hbm:plant_flower_weed", "minecraft:sugar_cane"
 local crops = { [hempItem] = true, [cane] = true }
 local fuel = { ["minecraft:coal"] = true, ["minecraft:charcoal"] = true, ["minecraft:coal_block"] = true }
@@ -30,6 +30,7 @@ if command == "setup" then
   local config = { width = tonumber(width), hemp = tonumber(hempRows), cane = tonumber(caneRows),
     pause = tonumber(delay or "120") }
   check(config)
+  for _, path in ipairs({ statePath, statePath .. ".tmp" }) do if fs.exists(path) then fs.delete(path) end end
   local file = assert(fs.open(configPath, "w"))
   file.write(textutils.serializeJSON(config))
   file.close()
@@ -43,21 +44,46 @@ if not file then print("Run ntmfarm setup at the barrel first."); return end
 local config = textutils.unserializeJSON(file.readAll())
 file.close()
 check(config)
-if not atDock() then error("Return the turtle to the barrel and face it into the field.", 0) end
 
 local rows = config.hemp + config.cane
 local fuelForTrip = config.width * rows + rows + config.width - 1
 local x, z, heading = 0, 0, 0
+-- The position survives chunk unloads: the computer reboots and startup runs ntmfarm again.
+local function save(fuel, direction)
+  local file = assert(fs.open(statePath .. ".tmp", "w"))
+  file.write(textutils.serializeJSON({ x = x, z = z, heading = heading, fuel = fuel, dir = direction }))
+  file.close()
+  if fs.exists(statePath) then fs.delete(statePath) end
+  fs.move(statePath .. ".tmp", statePath)
+end
+local function load()
+  for _, path in ipairs({ statePath, statePath .. ".tmp" }) do
+    local file = fs.open(path, "r")
+    if file then
+      local state = textutils.unserializeJSON(file.readAll())
+      file.close()
+      if type(state) == "table" then return state end
+    end
+  end
+end
 -- Directions are relative to the turtle's starting heading. The field widens to its left.
 local function face(direction)
   while heading ~= direction do
     assert(turtle.turnRight())
+    -- shortcut: an unload between the turn and this save leaves the heading off by one; add GPS if it happens.
     heading = (heading + 1) % 4
+    save()
   end
+end
+local function moved(direction)
+  if direction == 0 then z = z + 1
+  elseif direction == 2 then z = z - 1
+  else x = x + (direction == 3 and 1 or -1) end
 end
 local harvest
 local function step(direction)
   face(direction)
+  save(turtle.getFuelLevel(), direction)
   local ok, reason = turtle.forward()
   if not ok then
     -- Fully grown cane reaches the flight layer: cut it and go on.
@@ -66,9 +92,8 @@ local function step(direction)
     if found and block.name == cane and harvest(turtle.dig, cane) then ok, reason = turtle.forward() end
   end
   if not ok then error("Path blocked: " .. tostring(reason), 0) end
-  if direction == 0 then z = z + 1
-  elseif direction == 2 then z = z - 1
-  else x = x + (direction == 3 and 1 or -1) end
+  moved(direction)
+  save()
 end
 local function goHome()
   while x > 0 do step(1) end
@@ -126,6 +151,22 @@ local function field()
   end
   return true
 end
+
+local state = load()
+if state then
+  x, z, heading = state.x, state.z, state.heading
+  local fuel = turtle.getFuelLevel()
+  -- The last move finished before the unload if it spent fuel.
+  if state.dir and type(state.fuel) == "number" and type(fuel) == "number" and fuel < state.fuel then moved(state.dir) end
+end
+if atDock() and (x ~= 0 or z ~= 0) then x, z, heading = 0, 0, 0 end -- carried back by hand
+if not atDock() then
+  if not state then error("Return the turtle to the barrel and face it into the field.", 0) end
+  print("Resuming: flying back to the dock.")
+  goHome()
+  if not atDock() then error("Dock barrel is missing.", 0) end
+end
+face(0)
 
 while true do
   if not unload() then

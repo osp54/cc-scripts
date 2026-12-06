@@ -12,7 +12,7 @@ local function move(px, py, pz)
   x, y, z, fuel = px, py, pz, fuel - 1
   return true
 end
-local full = false
+local full, killAfter = false, nil
 local turtle = {
   inspectDown = function()
     local block = world[key(x, y - 1, z)]
@@ -20,7 +20,10 @@ local turtle = {
   end,
   forward = function()
     local dx, dz = ({ 0, -1, 0, 1 })[dir + 1], ({ 1, 0, -1, 0 })[dir + 1]
-    return move(x + dx, y, z + dz)
+    local ok, reason = move(x + dx, y, z + dz)
+    -- Simulates a chunk unload right after a finished move: the Lua VM dies before the script saves.
+    if ok and killAfter then killAfter = killAfter - 1; if killAfter == 0 then coroutine.yield("unloaded") end end
+    return ok, reason
   end,
   turnRight = function() dir = (dir + 1) % 4; return true end,
   inspect = function()
@@ -70,12 +73,18 @@ local turtle = {
     return true
   end,
 }
+local files = {}
 local env = setmetatable({
   turtle = turtle,
-  fs = { open = function(_, mode)
-    if mode == "r" and not config then return nil end
-    return { write = function(v) config = v end, readAll = function() return config end, close = function() end }
-  end },
+  fs = {
+    open = function(path, mode)
+      if mode == "r" and files[path] == nil then return nil end
+      return { write = function(v) files[path] = v end, readAll = function() return files[path] end, close = function() end }
+    end,
+    exists = function(path) return files[path] ~= nil end,
+    delete = function(path) files[path] = nil end,
+    move = function(from, to) files[to], files[from] = files[from], nil end,
+  },
   textutils = { serializeJSON = function(v) return v end, unserializeJSON = function(v) return v end },
   print = function() end,
 }, { __index = _G })
@@ -109,4 +118,21 @@ put(1, 0, 1, "minecraft:stone")
 local ok, errorMessage = pcall(run, "once")
 assert(not ok and errorMessage:find("Path blocked", 1, true))
 assert(x == 0 and y == 0 and z == 0 and dir == 0)
+world[key(1, 0, 1)] = nil
+
+-- Unloaded mid-pass right after a move: the reboot flies home first.
+for _, kill in ipairs({ 2, 3 }) do
+  bag[15] = { name = "minecraft:coal", count = 1 }
+  killAfter = kill
+  local co = coroutine.create(run)
+  assert(select(2, coroutine.resume(co, "once")) == "unloaded")
+  assert(x ~= 0 or z ~= 0)
+  killAfter = nil
+  run("once")
+  assert(x == 0 and y == 0 and z == 0 and dir == 0)
+end
+-- Carried back to the dock by hand: the stale position is ignored.
+files["/.ntmfarm.pos"].x = 1
+run("once")
+assert(x == 0 and z == 0 and dir == 0)
 print("farm ok")

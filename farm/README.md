@@ -13,4 +13,4 @@ ntmfarm
 
 Setup takes width, hemp rows, cane rows, and an optional pause in seconds (default 120). Use zero rows for a crop you do not grow. The turtle harvests the upper half of tall hemp, leaving HBM's regrowing base. Sugar cane is cut above its base block. Neither crop requires replanting. Use `ntmupdate farm` for updates.
 
-If stopped away from the dock, move the turtle back above its barrel, face it into the field and restart. Startup only begins from above a barrel. Label the turtle before picking it up to keep its files. The farm must be in ticking chunks for plants to grow.
+The turtle saves its position after every move. When its chunk unloads mid-pass, the reboot flies it back to the dock and the farm goes on. Without a saved position (first start, or after `ntmfarm setup`) it must start above its barrel facing into the field. If you carry it back by hand, place it above the barrel facing the field. Label the turtle before picking it up to keep its files. The farm must be in ticking chunks for plants to grow.
