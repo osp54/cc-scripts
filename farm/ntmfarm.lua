@@ -178,6 +178,7 @@ if atDock() and (x ~= 0 or z ~= 0) then x, z, heading = 0, 0, 0 end -- carried b
 if not atDock() then
   if not state then error("Return the turtle to the barrel and face it into the field.", 0) end
   print("Resuming: flying back to the dock.")
+  pickaxe() -- grown cane may block the way home
   goHome()
   if not atDock() then error("Dock barrel is missing.", 0) end
 end
